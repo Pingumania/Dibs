@@ -15,5 +15,6 @@
 
 Libs\Huddle\Embed.xml
 
+Data.lua
 Addon.lua
 Config.lua

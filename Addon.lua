@@ -8,12 +8,22 @@ local rolled = {}
 
 local function OnStartLootRoll(_, rollId)
 	local link = GetLootRollItemLink(rollId)
-	local action = link and DibsDB.items[C_Item.GetItemInfoInstant(link)]
+	if not link then
+		return
+	end
+
+	local _, _, _, quality, bindOnPickUp, canNeed, canGreed = GetLootRollItemInfo(rollId)
+	local itemId, _, _, _, _, classId, subclassId = C_Item.GetItemInfoInstant(link)
+	local rules = DibsDB.rules
+	local action = DibsDB.items[itemId]
+		or classId == Enum.ItemClass.Recipe and subclassId ~= Enum.ItemRecipeSubclass.Book and (rules['recipe' .. subclassId] or rules.recipe)
+		or ns.CRATES[itemId] and rules.crate
+		or ns.WRITS[itemId] and rules.writ
+		or rules[(bindOnPickUp and 'bop' or 'boe') .. quality]
 	if not action then
 		return
 	end
 
-	local _, _, _, _, _, canNeed, canGreed = GetLootRollItemInfo(rollId)
 	local allowed = action == 'pass'
 		or action == 'need' and canNeed
 		or action == 'greed' and canGreed
@@ -59,13 +69,14 @@ function ns:AddItem(itemId, action)
 	ns:RefreshConfig()
 end
 
-function ns:RemoveItem(itemId)
-	DibsDB.items[itemId] = nil
+function ns:AddRule(rule)
+	DibsDB.rules[rule] = DibsDB.rules[rule] or 'greed'
 	ns:RefreshConfig()
 end
 
 function ns:OnLoad()
 	_G.DibsDB = DibsDB or { enabled = true, items = {} }
+	DibsDB.rules = DibsDB.rules or {}
 	for itemId, action in next, DibsDB.items do
 		if action == 'de' then
 			DibsDB.items[itemId] = 'greed'
