@@ -1,8 +1,8 @@
 local _, ns = ...
 
-ns.ROLL_TYPES = { pass = 0, need = 1, greed = 2, de = 3 }
-ns.ROLL_ORDER = { 'need', 'greed', 'de', 'pass' }
-ns.ROLL_LABELS = { need = 'Need', greed = 'Greed', de = 'Disenchant', pass = 'Pass' }
+ns.ROLL_TYPES = { pass = 0, need = 1, greed = 2 }
+ns.ROLL_ORDER = { 'need', 'greed', 'pass' }
+ns.ROLL_LABELS = { need = 'Need', greed = 'Greed', pass = 'Pass' }
 
 local rolled = {}
 
@@ -13,11 +13,10 @@ local function OnStartLootRoll(_, rollId)
 		return
 	end
 
-	local _, _, _, _, _, canNeed, canGreed, canDisenchant = GetLootRollItemInfo(rollId)
+	local _, _, _, _, _, canNeed, canGreed = GetLootRollItemInfo(rollId)
 	local allowed = action == 'pass'
 		or action == 'need' and canNeed
 		or action == 'greed' and canGreed
-		or action == 'de' and canDisenchant
 	if not allowed then
 		if not canGreed then
 			return
@@ -43,11 +42,9 @@ function ns:SetEnabled(enabled)
 	if enabled and not registered then
 		ns:RegisterEvent('START_LOOT_ROLL', OnStartLootRoll)
 		ns:RegisterEvent('CONFIRM_LOOT_ROLL', OnConfirmRoll)
-		ns:RegisterEvent('CONFIRM_DISENCHANT_ROLL', OnConfirmRoll)
 	elseif not enabled and registered then
 		ns:UnregisterEvent('START_LOOT_ROLL', OnStartLootRoll)
 		ns:UnregisterEvent('CONFIRM_LOOT_ROLL', OnConfirmRoll)
-		ns:UnregisterEvent('CONFIRM_DISENCHANT_ROLL', OnConfirmRoll)
 	end
 	ns:RefreshConfig()
 end
@@ -69,6 +66,11 @@ end
 
 function ns:OnLoad()
 	_G.DibsDB = DibsDB or { enabled = true, items = {} }
+	for itemId, action in next, DibsDB.items do
+		if action == 'de' then
+			DibsDB.items[itemId] = 'greed'
+		end
+	end
 	if DibsDB.enabled then
 		ns:SetEnabled(true)
 	end
